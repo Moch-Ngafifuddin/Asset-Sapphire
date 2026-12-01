@@ -924,11 +924,11 @@
           </div>
 
           <div class="field">
-            <label>Divisi (Cari atau Ketik Divisi Baru)</label>
+            <label>Divisi</label>
             <div class="combo-wrap" id="divisiComboWrap">
               <div class="combo-input-wrap">
                 <input type="text" id="searchDivisi" autocomplete="off"
-                  placeholder="Cari divisi atau ketik divisi baru..."
+                  placeholder="Cari atau ketik divisi baru..."
                   onfocus="openDivisiDropdown('main')"
                   oninput="filterDivisiDropdown('main')"
                   onkeydown="handleDivisiKeydown(event, 'main')">
@@ -936,15 +936,15 @@
               </div>
               <div id="divisiDropdownList" class="combo-dropdown"></div>
             </div>
-            <div id="divisiHint" class="helper-text">Ketik untuk mencari; jika belum ada di daftar, klik "+ Tambah Divisi Baru" agar otomatis tersimpan ke Master_Referensi.</div>
+            <div id="divisiHint" class="helper-text">Klik "+ Tambah Divisi Baru" jika belum ada</div>
           </div>
 
           <div class="field">
-            <label id="lblJabatanMain">Jabatan / Sub-Divisi (Cari atau Ketik Baru)</label>
+            <label id="lblJabatanMain">Jabatan</label>
             <div class="combo-wrap" id="jabatanComboWrap">
               <div class="combo-input-wrap">
                 <input type="text" id="searchJabatan" autocomplete="off"
-                  placeholder="Pilih atau ketik jabatan/sub-divisi..."
+                  placeholder="Pilih Jabatan"
                   onfocus="openJabatanDropdown('main')"
                   oninput="filterJabatanDropdown('main')"
                   onkeydown="handleJabatanKeydown(event, 'main')">
@@ -956,9 +956,9 @@
           </div>
 
           <div class="field">
-            <label>Nama PIC Input (Petugas IT yang Mendata)</label>
+            <label>Nama Staff yang mendata</label>
             <input type="text" id="txtPIC" placeholder="Nama Anda / Staf IT pendata" oninput="savePicLocal()">
-            <div class="helper-text">Diisi nama petugas IT yang sedang melakukan pendataan (otomatis diingat di perangkat ini).</div>
+            <div class="helper-text">Diisi nama petugas IT yang sedang melakukan pendataan</div>
           </div>
         </div>
 
@@ -2308,7 +2308,7 @@
         </details>
 
         <div class="field" style="margin-top:12px;">
-          <label>Dokumentasi Foto Unit (Tiap foto otomatis terpisah ke kolom Link_Foto_1, Link_Foto_2, Link_Foto_3, dst.)</label>
+          <label>Dokumentasi Foto Unit</label>
           <input type="file" accept="image/*" capture="environment" id="cam_${uid}" style="display:none" onchange="handlePhotoFiles(event, '${uid}')">
           <input type="file" accept="image/*" multiple id="gal_${uid}" style="display:none" onchange="handlePhotoFiles(event, '${uid}')">
           <div class="photo-actions">
