@@ -2079,24 +2079,24 @@
 
       const lbl = document.getElementById('lblLokasiKantor');
       const hint = document.getElementById('lokasiFilterHint');
-    //   if (result.mode === 'mapped') {
-    //     lbl.textContent = `Lokasi Kantor (${result.items.length} lokasi ${selectedPt}) *`;
-    //     hint.textContent = `Terfilter sesuai kolom Entitas_PT untuk ${selectedPt}.`;
-    //     hint.style.color = 'var(--ok)';
-    //   } else if (result.mode === 'inferred') {
-    //     lbl.textContent = `Lokasi Kantor (${result.items.length} lokasi terdeteksi) *`;
-    //     hint.textContent = `Terfilter otomatis dari data Master_Karyawan untuk ${selectedPt}.`;
-    //     hint.style.color = 'var(--muted)';
-    //   } else if (result.mode === 'no_server_mapping') {
-    //     lbl.textContent = `Lokasi Kantor (${result.items.length} lokasi) *`;
-    //     hint.textContent = `Data server belum memuat kolom G (Entitas_PT). Perbarui Code.gs & klik Sinkronisasi.`;
-    //     hint.style.color = '#b45309';
-    //   } else {
-    //     lbl.textContent = `Lokasi Kantor (${result.items.length} lokasi) *`;
-    //     hint.textContent = `Belum ada baris lokasi bertanda "${selectedPt}" di kolom G Master_Referensi — menampilkan semua lokasi.`;
-    //     hint.style.color = '#b45309';
-    //   }
-    // }
+      if (result.mode === 'mapped') {
+        lbl.textContent = `Lokasi Kantor (${result.items.length} lokasi ${selectedPt}) *`;
+        hint.textContent = `Terfilter sesuai kolom Entitas_PT untuk ${selectedPt}.`;
+        hint.style.color = 'var(--ok)';
+      } else if (result.mode === 'inferred') {
+        lbl.textContent = `Lokasi Kantor (${result.items.length} lokasi terdeteksi) *`;
+        hint.textContent = `Terfilter otomatis dari data Master_Karyawan untuk ${selectedPt}.`;
+        hint.style.color = 'var(--muted)';
+      } else if (result.mode === 'no_server_mapping') {
+        lbl.textContent = `Lokasi Kantor (${result.items.length} lokasi) *`;
+        hint.textContent = `Data server belum memuat kolom G (Entitas_PT). Perbarui Code.gs & klik Sinkronisasi.`;
+        hint.style.color = '#b45309';
+      } else {
+        lbl.textContent = `Lokasi Kantor (${result.items.length} lokasi) *`;
+        hint.textContent = `Belum ada baris lokasi bertanda "${selectedPt}" di kolom G Master_Referensi — menampilkan semua lokasi.`;
+        hint.style.color = '#b45309';
+      }
+    }
 
     function onSelectNewEmpPT(preferredLokasi) {
       const selectedPt = document.getElementById('newEmpPT').value;
