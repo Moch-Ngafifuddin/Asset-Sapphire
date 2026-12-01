@@ -392,6 +392,94 @@
     details.opt-drawer summary::-webkit-details-marker { display: none; }
     details.opt-drawer[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 
+
+    /* ===== CHECKBOX PILL CHIPS (SPESIFIKASI & KELENGKAPAN) ===== */
+    .spec-box {
+      background: #FAF9F7;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 11px;
+      margin-bottom: 11px;
+    }
+    .spec-group { margin-bottom: 9px; }
+    .spec-group:last-of-type { margin-bottom: 0; }
+    .spec-group-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: #6B7280;
+      margin-bottom: 5px;
+      display: block;
+    }
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip-opt {
+      display: inline-flex;
+      align-items: center;
+      margin: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip-opt input[type="checkbox"] {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      min-height: 0;
+      padding: 0;
+      margin: 0;
+      pointer-events: none;
+    }
+    .chip-opt span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #D6D3CD;
+      background: #FFFFFF;
+      color: #374151;
+      font-size: 12px;
+      font-weight: 700;
+      transition: all 0.14s ease;
+    }
+    .chip-opt input[type="checkbox"]:checked + span {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(139, 26, 26, 0.22);
+    }
+    .chip-opt.other input[type="checkbox"]:checked + span {
+      background: var(--gold);
+      border-color: #A67C23;
+      color: #3D0B0B;
+    }
+    .chip-manual-input {
+      display: none;
+      margin-top: 6px;
+      min-height: 38px !important;
+      padding: 7px 10px !important;
+      font-size: 13px !important;
+      border-style: dashed !important;
+      border-color: var(--gold) !important;
+      background: #FFFDF8 !important;
+    }
+    .chip-preview {
+      margin-top: 8px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #FFFFFF;
+      border: 1px solid #E5E0D8;
+      font-size: 11.5px;
+      color: #4B5563;
+      word-break: break-word;
+    }
+    .chip-preview strong { color: var(--primary); }
+
     /* ===== PHOTO STRIP ===== */
     .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .btn-photo {
@@ -2409,10 +2497,76 @@
           <div class="field"><label>Status Aset</label><select class="u-status">${statOpts}</select></div>
         </div>
 
+        <!-- SPESIFIKASI CHECKBOX (PROSESOR, RAM, STORAGE + LAINNYA) -->
+        <div class="spec-box" style="margin-top:11px;">
+          <label style="margin-bottom:8px; color:var(--primary);">Spesifikasi Perangkat (Pilih Checkbox / Ketik Manual)</label>
+
+          <div class="spec-group">
+            <span class="spec-group-lbl">Prosesor</span>
+            <div class="chip-grid">
+              <label class="chip-opt"><input type="checkbox" class="u-cpu-cb" value="AMD Ryzen 3" onchange="updateSpecPreview('${uid}')"><span>AMD Ryzen 3</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-cpu-cb" value="AMD Ryzen 5" onchange="updateSpecPreview('${uid}')"><span>AMD Ryzen 5</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-cpu-cb" value="AMD Ryzen 7" onchange="updateSpecPreview('${uid}')"><span>AMD Ryzen 7</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-cpu-cb" value="Intel Core i3" onchange="updateSpecPreview('${uid}')"><span>Intel i3</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-cpu-cb" value="Intel Core i5" onchange="updateSpecPreview('${uid}')"><span>Intel i5</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-cpu-cb" value="Intel Core i7" onchange="updateSpecPreview('${uid}')"><span>Intel i7</span></label>
+              <label class="chip-opt other"><input type="checkbox" class="u-cpu-other-cb" onchange="toggleChipManual('${uid}','cpu')"><span>+ Lainnya</span></label>
+            </div>
+            <input type="text" class="chip-manual-input u-cpu-other-txt" placeholder="Ketik prosesor lain (mis. Apple M2, i3-1315U, Ryzen 9)" oninput="updateSpecPreview('${uid}')">
+          </div>
+
+          <div class="spec-group">
+            <span class="spec-group-lbl">RAM</span>
+            <div class="chip-grid">
+              <label class="chip-opt"><input type="checkbox" class="u-ram-cb" value="RAM 4 GB" onchange="updateSpecPreview('${uid}')"><span>4 GB</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-ram-cb" value="RAM 8 GB" onchange="updateSpecPreview('${uid}')"><span>8 GB</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-ram-cb" value="RAM 16 GB" onchange="updateSpecPreview('${uid}')"><span>16 GB</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-ram-cb" value="RAM 32 GB" onchange="updateSpecPreview('${uid}')"><span>32 GB</span></label>
+              <label class="chip-opt other"><input type="checkbox" class="u-ram-other-cb" onchange="toggleChipManual('${uid}','ram')"><span>+ Lainnya</span></label>
+            </div>
+            <input type="text" class="chip-manual-input u-ram-other-txt" placeholder="Ketik RAM lain (mis. 12 GB, 64 GB)" oninput="updateSpecPreview('${uid}')">
+          </div>
+
+          <div class="spec-group">
+            <span class="spec-group-lbl">Storage</span>
+            <div class="chip-grid">
+              <label class="chip-opt"><input type="checkbox" class="u-sto-cb" value="Storage 128 GB" onchange="updateSpecPreview('${uid}')"><span>128 GB</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-sto-cb" value="Storage 256 GB" onchange="updateSpecPreview('${uid}')"><span>256 GB</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-sto-cb" value="Storage 512 GB" onchange="updateSpecPreview('${uid}')"><span>512 GB</span></label>
+              <label class="chip-opt"><input type="checkbox" class="u-sto-cb" value="Storage 1 TB" onchange="updateSpecPreview('${uid}')"><span>1 TB</span></label>
+              <label class="chip-opt other"><input type="checkbox" class="u-sto-other-cb" onchange="toggleChipManual('${uid}','sto')"><span>+ Lainnya</span></label>
+            </div>
+            <input type="text" class="chip-manual-input u-sto-other-txt" placeholder="Ketik storage lain (mis. 2 TB, 512 GB SSD + 1 TB HDD)" oninput="updateSpecPreview('${uid}')">
+          </div>
+
+          <div class="spec-group">
+            <div class="chip-grid">
+              <label class="chip-opt other"><input type="checkbox" class="u-spek-extra-cb" onchange="toggleChipManual('${uid}','spek-extra')"><span>+ Spek Lain / Non-PC (Watt, Layar, VGA, dll.)</span></label>
+            </div>
+            <input type="text" class="chip-manual-input u-spek-extra-txt" placeholder="Ketik spek lain (mis. 65 Watt, 24 Inch IPS, RTX 3050)" oninput="updateSpecPreview('${uid}')">
+          </div>
+
+          <div class="chip-preview">Hasil ke Sheet: <strong id="prev_spek_${uid}">-</strong></div>
+        </div>
+
+        <!-- KELENGKAPAN CHECKBOX + LAINNYA -->
+        <div class="spec-box">
+          <label style="margin-bottom:8px; color:var(--primary);">Kelengkapan Unit (Pilih Checkbox / Ketik Manual)</label>
+          <div class="chip-grid">
+            <label class="chip-opt"><input type="checkbox" class="u-kel-cb" value="Charger" onchange="updateKelengkapanPreview('${uid}')"><span>Charger</span></label>
+            <label class="chip-opt"><input type="checkbox" class="u-kel-cb" value="Power Cord" onchange="updateKelengkapanPreview('${uid}')"><span>Power Cord</span></label>
+            <label class="chip-opt"><input type="checkbox" class="u-kel-cb" value="Tas" onchange="updateKelengkapanPreview('${uid}')"><span>Tas</span></label>
+            <label class="chip-opt"><input type="checkbox" class="u-kel-cb" value="Mouse" onchange="updateKelengkapanPreview('${uid}')"><span>Mouse</span></label>
+            <label class="chip-opt"><input type="checkbox" class="u-kel-cb" value="Keyboard" onchange="updateKelengkapanPreview('${uid}')"><span>Keyboard</span></label>
+            <label class="chip-opt"><input type="checkbox" class="u-kel-cb" value="Mouse Pad" onchange="updateKelengkapanPreview('${uid}')"><span>Mouse Pad</span></label>
+            <label class="chip-opt other"><input type="checkbox" class="u-kel-other-cb" onchange="toggleChipManual('${uid}','kel')"><span>+ Lainnya</span></label>
+          </div>
+          <input type="text" class="chip-manual-input u-kel-other-txt" placeholder="Ketik kelengkapan lain dipisah koma (mis. Kabel HDMI, Adapter, Dus)" oninput="updateKelengkapanPreview('${uid}')">
+          <div class="chip-preview">Hasil ke Sheet: <strong id="prev_kel_${uid}">-</strong></div>
+        </div>
+
         <details class="opt-drawer" id="opt_${uid}">
-          <summary><span>+ Spesifikasi, Kelengkapan, Harga &amp; Garansi</span><span>&#9662;</span></summary>
-          <div class="field"><label>Spesifikasi Ringkas</label><input type="text" class="u-spek" placeholder="Contoh: i5 / 16GB / 512GB SSD"></div>
-          <div class="field"><label>Kelengkapan</label><input type="text" class="u-kelengkapan" placeholder="Charger, tas, kabel power, dll."></div>
+          <summary><span>+ Tanggal Beli, Harga, Akhir Garansi &amp; Catatan (Kosong = "-")</span><span>&#9662;</span></summary>
           <div class="grid-2">
             <div class="field"><label>Tanggal Pembelian</label><input type="date" class="u-tglbeli"></div>
             <div class="field"><label>Harga (Rp)</label><input type="number" class="u-harga" placeholder="8500000"></div>
@@ -2438,6 +2592,184 @@
       document.getElementById('unitsContainer').appendChild(card);
       renumberUnits();
       updateSummaryStats();
+    }
+
+    // ======================================================
+    // CHECKBOX SPESIFIKASI & KELENGKAPAN (COMMA-SEPARATED OUTPUT)
+    // ======================================================
+    function toggleChipManual(uid, group) {
+      const card = document.getElementById(uid);
+      if (!card) return;
+      const map = {
+        'cpu': ['.u-cpu-other-cb', '.u-cpu-other-txt', updateSpecPreview],
+        'ram': ['.u-ram-other-cb', '.u-ram-other-txt', updateSpecPreview],
+        'sto': ['.u-sto-other-cb', '.u-sto-other-txt', updateSpecPreview],
+        'spek-extra': ['.u-spek-extra-cb', '.u-spek-extra-txt', updateSpecPreview],
+        'kel': ['.u-kel-other-cb', '.u-kel-other-txt', updateKelengkapanPreview]
+      };
+      const cfg = map[group];
+      if (!cfg) return;
+      const cb = card.querySelector(cfg[0]);
+      const inp = card.querySelector(cfg[1]);
+      if (cb && inp) {
+        inp.style.display = cb.checked ? 'block' : 'none';
+        if (cb.checked) inp.focus();
+      }
+      cfg[2](uid);
+    }
+
+    function splitCommaItems(raw) {
+      return String(raw || '').split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    function buildSpecText(card) {
+      if (!card) return '-';
+      const parts = [];
+
+      // 1. Prosesor
+      card.querySelectorAll('.u-cpu-cb:checked').forEach(cb => parts.push(cb.value));
+      if (card.querySelector('.u-cpu-other-cb')?.checked) {
+        splitCommaItems(card.querySelector('.u-cpu-other-txt')?.value).forEach(v => parts.push(v));
+      }
+
+      // 2. RAM
+      card.querySelectorAll('.u-ram-cb:checked').forEach(cb => parts.push(cb.value));
+      if (card.querySelector('.u-ram-other-cb')?.checked) {
+        splitCommaItems(card.querySelector('.u-ram-other-txt')?.value).forEach(v => {
+          parts.push(/\bram\b/i.test(v) ? v : ('RAM ' + v));
+        });
+      }
+
+      // 3. Storage
+      card.querySelectorAll('.u-sto-cb:checked').forEach(cb => parts.push(cb.value));
+      if (card.querySelector('.u-sto-other-cb')?.checked) {
+        splitCommaItems(card.querySelector('.u-sto-other-txt')?.value).forEach(v => {
+          parts.push(/\b(storage|ssd|hdd|nvme)\b/i.test(v) ? v : ('Storage ' + v));
+        });
+      }
+
+      // 4. Spek Lain / Non-PC
+      if (card.querySelector('.u-spek-extra-cb')?.checked) {
+        splitCommaItems(card.querySelector('.u-spek-extra-txt')?.value).forEach(v => parts.push(v));
+      }
+
+      const unique = uniqueList(parts);
+      return unique.length > 0 ? unique.join(', ') : '-';
+    }
+
+    function buildKelengkapanText(card) {
+      if (!card) return '-';
+      const parts = [];
+      card.querySelectorAll('.u-kel-cb:checked').forEach(cb => parts.push(cb.value));
+      if (card.querySelector('.u-kel-other-cb')?.checked) {
+        splitCommaItems(card.querySelector('.u-kel-other-txt')?.value).forEach(v => parts.push(v));
+      }
+      const unique = uniqueList(parts);
+      return unique.length > 0 ? unique.join(', ') : '-';
+    }
+
+    function updateSpecPreview(uid) {
+      const card = document.getElementById(uid);
+      const prev = document.getElementById('prev_spek_' + uid);
+      if (card && prev) prev.textContent = buildSpecText(card);
+    }
+
+    function updateKelengkapanPreview(uid) {
+      const card = document.getElementById(uid);
+      const prev = document.getElementById('prev_kel_' + uid);
+      if (card && prev) prev.textContent = buildKelengkapanText(card);
+    }
+
+    function applySpecTextToCard(uid, rawText) {
+      const card = document.getElementById(uid);
+      if (!card || !rawText) return;
+      const text = String(rawText).trim();
+      if (!text || text === '-') return;
+
+      const tokens = text.split(/\s*(?:,|\/|\||;)\s*/).map(s => s.trim()).filter(Boolean);
+      const unmatched = [];
+
+      const checkByVal = (sel, val) => {
+        const el = card.querySelector(`${sel}[value="${val}"]`);
+        if (el) { el.checked = true; return true; }
+        return false;
+      };
+
+      tokens.forEach(tok => {
+        let matched = false;
+        // Match Prosesor
+        const ryz = tok.match(/\b(?:amd\s*)?(?:ryzen|r)\s*([357])\b/i);
+        const intel = tok.match(/\b(?:intel\s*)?(?:core\s*)?i([357])\b/i);
+        if (ryz && checkByVal('.u-cpu-cb', 'AMD Ryzen ' + ryz[1])) matched = true;
+        else if (intel && checkByVal('.u-cpu-cb', 'Intel Core i' + intel[1])) matched = true;
+
+        // Match RAM (4/8/16/32 GB)
+        const ramM = tok.match(/\b(4|8|16|32)\s*gb(?:\s*ram)?\b/i);
+        if (!matched && ramM && (/\bram\b/i.test(tok) || Number(ramM[1]) <= 32)) {
+          if (checkByVal('.u-ram-cb', 'RAM ' + ramM[1] + ' GB')) matched = true;
+        }
+
+        // Match Storage (128/256/512 GB, 1 TB)
+        const stoGb = tok.match(/\b(128|256|512)\s*gb\b/i);
+        const stoTb = tok.match(/\b1\s*tb\b/i);
+        if (!matched && stoGb && checkByVal('.u-sto-cb', 'Storage ' + stoGb[1] + ' GB')) matched = true;
+        else if (!matched && stoTb && checkByVal('.u-sto-cb', 'Storage 1 TB')) matched = true;
+
+        if (!matched) unmatched.push(tok);
+      });
+
+      if (unmatched.length > 0) {
+        const extraCb = card.querySelector('.u-spek-extra-cb');
+        const extraTxt = card.querySelector('.u-spek-extra-txt');
+        if (extraCb && extraTxt) {
+          extraCb.checked = true;
+          extraTxt.style.display = 'block';
+          const existing = extraTxt.value.trim();
+          extraTxt.value = existing ? (existing + ', ' + unmatched.join(', ')) : unmatched.join(', ');
+          flashInput(extraTxt);
+        }
+      }
+      updateSpecPreview(uid);
+    }
+
+    function applyKelengkapanTextToCard(uid, rawText) {
+      const card = document.getElementById(uid);
+      if (!card || !rawText) return;
+      const text = String(rawText).trim();
+      if (!text || text === '-') return;
+
+      const tokens = text.split(/\s*(?:,|\/|\||;)\s*/).map(s => s.trim()).filter(Boolean);
+      const unmatched = [];
+
+      const checkKel = (val) => {
+        const el = card.querySelector(`.u-kel-cb[value="${val}"]`);
+        if (el) { el.checked = true; return true; }
+        return false;
+      };
+
+      tokens.forEach(tok => {
+        const low = tok.toLowerCase();
+        if (/\b(charger|cas|adaptor|adapter)\b/.test(low)) checkKel('Charger');
+        else if (/power\s*cord|kabel\s*power/.test(low)) checkKel('Power Cord');
+        else if (/\b(tas|bag)\b/.test(low)) checkKel('Tas');
+        else if (/mouse\s*pad/.test(low)) checkKel('Mouse Pad');
+        else if (/\bmouse\b/.test(low)) checkKel('Mouse');
+        else if (/\bkeyboard\b/.test(low)) checkKel('Keyboard');
+        else unmatched.push(tok);
+      });
+
+      if (unmatched.length > 0) {
+        const otherCb = card.querySelector('.u-kel-other-cb');
+        const otherTxt = card.querySelector('.u-kel-other-txt');
+        if (otherCb && otherTxt) {
+          otherCb.checked = true;
+          otherTxt.style.display = 'block';
+          const existing = otherTxt.value.trim();
+          otherTxt.value = existing ? (existing + ', ' + unmatched.join(', ')) : unmatched.join(', ');
+          flashInput(otherTxt);
+        }
+      }
+      updateKelengkapanPreview(uid);
     }
 
     function removeUnitCard(uid) {
@@ -2886,12 +3218,10 @@
       }
       let openedOpt = false;
       if (r.spesifikasi) {
-        const el = card.querySelector('.u-spek'); el.value = r.spesifikasi; flashInput(el);
-        openedOpt = true;
+        applySpecTextToCard(uid, r.spesifikasi);
       }
       if (r.kelengkapan) {
-        const el = card.querySelector('.u-kelengkapan'); el.value = r.kelengkapan; flashInput(el);
-        openedOpt = true;
+        applyKelengkapanTextToCard(uid, r.kelengkapan);
       }
       if (r.catatan) {
         const el = card.querySelector('.u-catatan');
@@ -3049,15 +3379,15 @@
           tipeUnit: card.querySelector('.u-tipe').value,
           merk,
           model,
-          serialNumber: card.querySelector('.u-sn').value.trim(),
-          spesifikasi: card.querySelector('.u-spek').value.trim(),
-          kelengkapan: card.querySelector('.u-kelengkapan').value.trim(),
+          serialNumber: card.querySelector('.u-sn').value.trim() || '-',
+          spesifikasi: buildSpecText(card),
+          kelengkapan: buildKelengkapanText(card),
           kondisi: card.querySelector('.u-kondisi').value,
           status: card.querySelector('.u-status').value,
-          tanggalBeli: card.querySelector('.u-tglbeli').value,
-          harga: card.querySelector('.u-harga').value,
-          akhirGaransi: card.querySelector('.u-garansi').value,
-          catatan: card.querySelector('.u-catatan').value.trim(),
+          tanggalBeli: card.querySelector('.u-tglbeli').value.trim() || '-',
+          harga: card.querySelector('.u-harga').value.trim() || '-',
+          akhirGaransi: card.querySelector('.u-garansi').value.trim() || '-',
+          catatan: card.querySelector('.u-catatan').value.trim() || '-',
           photos: photoList
         });
       }
