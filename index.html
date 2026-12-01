@@ -657,6 +657,15 @@
       object-fit: cover;
       display: block;
     }
+    .scandit-mount {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      z-index: 2;
+      background: #050810;
+    }
     .scanner-reticle {
       position: absolute;
       width: min(82vw, 330px);
@@ -991,8 +1000,12 @@
         <label>PIN Rahasia Tim IT *</label>
         <input type="password" id="txtApiPin" autocomplete="off" placeholder="Masukkan PIN Tim IT">
       </div>
+      <div class="field">
+        <label>Scandit License Key — Web (Opsional jika sudah di Code.gs)</label>
+        <input type="password" id="txtScanditKey" autocomplete="off" placeholder="Otomatis dari Code.gs, atau tempel di sini">
+      </div>
       <div class="hint" style="margin-bottom:12px;">
-        Status: <strong id="apiStatusText">Belum diatur</strong>. URL &amp; PIN disembunyikan otomatis setelah disimpan.
+        Server: <strong id="apiStatusText">Belum diatur</strong> &bull; Scanner: <strong id="scanditStatusText">Native</strong>.
       </div>
       <div style="display:flex; flex-direction:column; gap:8px;">
         <button type="button" class="btn btn-primary" onclick="saveApiConfig()">Simpan &amp; Sinkronisasi</button>
@@ -1084,6 +1097,7 @@
     </div>
 
     <div class="scanner-stage">
+      <div id="scanditMount" class="scandit-mount"></div>
       <video id="nativeCamVideo" playsinline autoplay muted></video>
       <div id="scannerReticle" class="scanner-reticle">
         <div class="ret-corner tl"></div>
@@ -1788,6 +1802,7 @@
     const STORAGE_KEY_MASTER = 'sg_inv_master_cache';
     const STORAGE_KEY_QUEUE = 'sg_inv_offline_queue';
     const STORAGE_KEY_PIC = 'sg_inv_last_pic';
+    const STORAGE_KEY_SCANDIT = 'sg_inv_scandit_key';
 
     let MASTER = JSON.parse(localStorage.getItem(STORAGE_KEY_MASTER) || 'null') || DEFAULT_MASTER;
     let selectedEmpId = '';
@@ -1809,6 +1824,18 @@
     let camDeviceIdx = 0;
     let nativeDetector = null;
     let scanCanvas = null;
+
+    // State Scandit Web SDK (Lazy-loaded + Auto-Fallback ke Native)
+    let scanditCoreMod = null;
+    let scanditBarcodeMod = null;
+    let scanditContext = null;
+    let scanditView = null;
+    let scanditCamera = null;
+    let scanditCapture = null;
+    let scanditReady = false;
+    let scanditActive = false;
+    let scanditLoadedKey = '';
+    let scanditFailedKey = '';
 
     window.onload = function() {
       const savedUrl = HARDCODED_API_URL || localStorage.getItem(STORAGE_KEY_URL) || '';
@@ -1856,6 +1883,11 @@
     // ======================================================
     function getApiUrl() { return HARDCODED_API_URL || localStorage.getItem(STORAGE_KEY_URL) || ''; }
     function getApiPin() { return (localStorage.getItem(STORAGE_KEY_PIN) || '').trim(); }
+    function getScanditKey() {
+      const localKey = (localStorage.getItem(STORAGE_KEY_SCANDIT) || '').trim();
+      const serverKey = (MASTER && MASTER.scanditKey) ? String(MASTER.scanditKey).trim() : '';
+      return localKey || serverKey;
+    }
 
     function updatePicSubtitle(pic) {
       document.getElementById('picSubtitle').textContent = pic ? ('PIC: ' + pic) : 'Pendataan Aset Lapangan';
@@ -1867,9 +1899,28 @@
       updatePicSubtitle(val);
     }
 
+    function updateScanditStatusUI() {
+      const stEl = document.getElementById('scanditStatusText');
+      const inp = document.getElementById('txtScanditKey');
+      const localKey = (localStorage.getItem(STORAGE_KEY_SCANDIT) || '').trim();
+      const serverKey = (MASTER && MASTER.scanditKey) ? String(MASTER.scanditKey).trim() : '';
+      if (stEl) {
+        if (localKey) stEl.textContent = 'Scandit SDK (Lokal)';
+        else if (serverKey) stEl.textContent = 'Scandit SDK (Server)';
+        else stEl.textContent = 'Native (Gratis)';
+      }
+      if (inp) {
+        inp.placeholder = (localKey || serverKey)
+          ? '•••••••••••• (Scandit aktif — kosongkan jika tetap)'
+          : 'Otomatis dari Code.gs, atau tempel di sini';
+      }
+    }
+
     function openSettingsModal() {
       document.getElementById('txtApiUrl').value = '';
       document.getElementById('txtApiPin').value = '';
+      document.getElementById('txtScanditKey').value = '';
+      updateScanditStatusUI();
       showSettingsAlert('');
       document.getElementById('settingsModal').style.display = 'flex';
     }
@@ -1925,19 +1976,29 @@
         return;
       }
 
+      const newScandit = document.getElementById('txtScanditKey').value.trim();
+      if (newScandit) {
+        localStorage.setItem(STORAGE_KEY_SCANDIT, newScandit);
+        scanditFailedKey = '';
+      }
       localStorage.setItem(STORAGE_KEY_URL, finalUrl);
       localStorage.setItem(STORAGE_KEY_PIN, finalPin);
       document.getElementById('txtApiUrl').value = '';
       document.getElementById('txtApiPin').value = '';
+      document.getElementById('txtScanditKey').value = '';
       updateApiStatusUI(finalUrl, finalPin);
+      updateScanditStatusUI();
       syncFromServer(false);
     }
 
     function resetApiConfig() {
-      if (!confirm('Hapus URL Web App & PIN yang tersimpan di perangkat ini?')) return;
+      if (!confirm('Hapus URL Web App, PIN & kunci Scandit lokal di perangkat ini?')) return;
       localStorage.removeItem(STORAGE_KEY_URL);
       localStorage.removeItem(STORAGE_KEY_PIN);
+      localStorage.removeItem(STORAGE_KEY_SCANDIT);
+      scanditFailedKey = '';
       updateApiStatusUI('', '');
+      updateScanditStatusUI();
       showSettingsAlert('Kunci berhasil direset. Tempelkan URL & PIN baru.', 'ok');
     }
 
@@ -2068,6 +2129,7 @@
       onSelectNewEmpPT();
 
       document.getElementById('empCountBadge').textContent = (data.employees || []).length + ' Karyawan';
+      updateScanditStatusUI();
       updateSelectedEmpUI();
       refreshStep1Summary();
 
@@ -2466,7 +2528,7 @@
         <div class="scan-hero">
           <button type="button" class="btn-scan-qr" onclick="openLiveScanner('${uid}')">
             <span>&#128247; Scan QR / Barcode</span>
-            <small>Kamera instan tanpa lag</small>
+            <small>Scandit AI / Native instan</small>
           </button>
           <button type="button" class="btn-scan-ai" onclick="openAiSourceModal('${uid}')">
             <span>&#10024; Foto Stiker (AI)</span>
@@ -2878,6 +2940,129 @@
       } catch (e) {}
     }
 
+    async function initScanditEngine(licenseKey) {
+      if (scanditReady && scanditLoadedKey === licenseKey) return true;
+
+      if (scanditContext) {
+        try { await scanditContext.dispose(); } catch (e) {}
+        scanditContext = null; scanditView = null; scanditCamera = null; scanditCapture = null;
+        scanditReady = false;
+      }
+
+      const [SDCCore, SDCBarcode] = await Promise.all([
+        import('https://cdn.jsdelivr.net/npm/@scandit/web-datacapture-core@7/+esm'),
+        import('https://cdn.jsdelivr.net/npm/@scandit/web-datacapture-barcode@7/+esm')
+      ]);
+      scanditCoreMod = SDCCore;
+      scanditBarcodeMod = SDCBarcode;
+
+      const mountEl = document.getElementById('scanditMount');
+      mountEl.innerHTML = '';
+
+      await SDCCore.configure({
+        licenseKey: licenseKey,
+        libraryLocation: 'https://cdn.jsdelivr.net/npm/@scandit/web-datacapture-barcode@7/sdc-lib/',
+        moduleLoaders: [SDCBarcode.barcodeCaptureLoader()]
+      });
+
+      scanditContext = await SDCCore.DataCaptureContext.create();
+      scanditView = await SDCCore.DataCaptureView.forContext(scanditContext);
+      scanditView.connectToElement(mountEl);
+
+      const cam = (SDCCore.Camera.atPosition && SDCCore.CameraPosition)
+        ? SDCCore.Camera.atPosition(SDCCore.CameraPosition.WorldFacing)
+        : SDCCore.Camera.default;
+      scanditCamera = cam || SDCCore.Camera.default;
+
+      if (SDCBarcode.BarcodeCapture.recommendedCameraSettings && scanditCamera && scanditCamera.applySettings) {
+        await scanditCamera.applySettings(SDCBarcode.BarcodeCapture.recommendedCameraSettings);
+      }
+      await scanditContext.setFrameSource(scanditCamera);
+
+      const settings = new SDCBarcode.BarcodeCaptureSettings();
+      const sym = SDCBarcode.Symbology || {};
+      const wantedSyms = [
+        sym.QR, sym.Code128, sym.Code39, sym.Code93,
+        sym.EAN13UPCA, sym.EAN8, sym.UPCE,
+        sym.DataMatrix, sym.PDF417, sym.InterleavedTwoOfFive, sym.Codabar
+      ].filter(Boolean);
+      if (wantedSyms.length > 0) settings.enableSymbologies(wantedSyms);
+
+      scanditCapture = await SDCBarcode.BarcodeCapture.forContext(scanditContext, settings);
+      await scanditCapture.setEnabled(false);
+
+      scanditCapture.addListener({
+        didScan: async (bc, session) => {
+          if (!scanditActive) return;
+          const barcode = session.newlyRecognizedBarcode ||
+            (session.newlyRecognizedBarcodes && session.newlyRecognizedBarcodes[0]);
+          const rawVal = barcode && barcode.data ? String(barcode.data).trim() : '';
+          if (!rawVal) return;
+          scanditActive = false;
+          try { await bc.setEnabled(false); } catch (e) {}
+          handleLiveBarcodeSuccess(rawVal);
+        }
+      });
+
+      const overlay = await SDCBarcode.BarcodeCaptureOverlay.withBarcodeCaptureForView(scanditCapture, scanditView);
+      if (SDCCore.RectangularViewfinder) {
+        const vf = new SDCCore.RectangularViewfinder(
+          SDCCore.RectangularViewfinderStyle ? SDCCore.RectangularViewfinderStyle.Square : undefined,
+          SDCCore.RectangularViewfinderLineStyle ? SDCCore.RectangularViewfinderLineStyle.Light : undefined
+        );
+        overlay.viewfinder = vf;
+      }
+
+      scanditReady = true;
+      scanditLoadedKey = licenseKey;
+      return true;
+    }
+
+    async function startScanditScanner(licenseKey) {
+      const mountEl = document.getElementById('scanditMount');
+      const nativeVideo = document.getElementById('nativeCamVideo');
+      const reticle = document.getElementById('scannerReticle');
+      const st = document.getElementById('scannerStatus');
+
+      stopNativeStream();
+      nativeVideo.style.display = 'none';
+      reticle.style.display = 'none';
+      mountEl.style.display = 'block';
+      document.getElementById('btnCamSwitch').style.display = 'none';
+      st.textContent = scanditReady ? 'Mengaktifkan Scandit Scanner...' : 'Memuat Scandit SDK (2-4 detik pertama kali)...';
+
+      await initScanditEngine(licenseKey);
+      await scanditCamera.switchToDesiredState(scanditCoreMod.FrameSourceState.On);
+      await scanditCapture.setEnabled(true);
+      scanditActive = true;
+      camTorchOn = false;
+      document.getElementById('btnCamTorch').classList.remove('on');
+
+      try {
+        const hasTorch = scanditCamera.isTorchAvailable ? await scanditCamera.isTorchAvailable() : false;
+        document.getElementById('btnCamTorch').style.display = hasTorch ? 'inline-flex' : 'none';
+      } catch (e) {
+        document.getElementById('btnCamTorch').style.display = 'none';
+      }
+
+      st.textContent = 'Scandit Pro Aktif • Arahkan ke QR / Barcode';
+    }
+
+    async function stopScanditScanner() {
+      scanditActive = false;
+      if (scanditCapture) {
+        try { await scanditCapture.setEnabled(false); } catch (e) {}
+      }
+      if (scanditCamera && scanditCoreMod) {
+        if (camTorchOn && scanditCamera.setDesiredTorchState) {
+          try { await scanditCamera.setDesiredTorchState(scanditCoreMod.TorchState.Off); } catch (e) {}
+        }
+        try { await scanditCamera.switchToDesiredState(scanditCoreMod.FrameSourceState.Off); } catch (e) {}
+      }
+      const mountEl = document.getElementById('scanditMount');
+      if (mountEl) mountEl.style.display = 'none';
+    }
+
     async function openLiveScanner(uid) {
       activeScanUid = uid;
       document.getElementById('scannerOverlay').style.display = 'flex';
@@ -2891,6 +3076,28 @@
         showScannerError('Kamera Live Membutuhkan HTTPS', 'Pastikan link dibuka lewat Chrome pada alamat https:// GitHub Pages, atau gunakan tombol Kamera HP di bawah.');
         return;
       }
+
+      // 1. Prioritas Utama: Scandit Web SDK jika License Key tersedia & online
+      const sKey = getScanditKey();
+      if (sKey && navigator.onLine !== false && scanditFailedKey !== sKey) {
+        try {
+          await startScanditScanner(sKey);
+          return;
+        } catch (err) {
+          console.warn('Scandit tidak tersedia, beralih ke Native Scanner:', err);
+          await stopScanditScanner();
+          const msg = String((err && err.message) || err || '');
+          if (/license|expired|invalid|key|error\s*(6|13|20)/i.test(msg)) {
+            scanditFailedKey = sKey;
+          }
+          st.textContent = 'Scandit tidak aktif • Beralih ke Native Scanner...';
+        }
+      }
+
+      // 2. Auto-Fallback: Native BarcodeDetector + jsQR (tetap jalan saat offline / trial habis)
+      document.getElementById('scanditMount').style.display = 'none';
+      document.getElementById('nativeCamVideo').style.display = 'block';
+      document.getElementById('scannerReticle').style.display = 'block';
 
       if ('BarcodeDetector' in window && !nativeDetector) {
         try {
@@ -3046,6 +3253,14 @@
 
     async function toggleNativeTorch() {
       try {
+        if (scanditActive && scanditCamera && scanditCoreMod && scanditCamera.setDesiredTorchState) {
+          camTorchOn = !camTorchOn;
+          await scanditCamera.setDesiredTorchState(
+            camTorchOn ? scanditCoreMod.TorchState.On : scanditCoreMod.TorchState.Off
+          );
+          document.getElementById('btnCamTorch').classList.toggle('on', camTorchOn);
+          return;
+        }
         const track = camStream ? camStream.getVideoTracks()[0] : null;
         if (!track) return;
         camTorchOn = !camTorchOn;
@@ -3074,22 +3289,32 @@
     }
 
     function closeLiveScanner() {
+      stopScanditScanner();
       stopNativeStream();
       document.getElementById('scannerOverlay').style.display = 'none';
     }
 
-    // Jepret langsung dari Live Camera lalu kirim ke Gemini AI
+    // Jepret langsung dari Live Camera (Scandit maupun Native) lalu kirim ke Gemini AI
     async function captureLiveFrameForAI() {
-      const video = document.getElementById('nativeCamVideo');
       const uid = activeScanUid;
-      if (!video || !video.videoWidth || !uid) return;
+      if (!uid) return;
+      const scanditEl = scanditActive
+        ? (document.querySelector('#scanditMount video') || document.querySelector('#scanditMount canvas'))
+        : null;
+      const mediaEl = scanditEl || document.getElementById('nativeCamVideo');
+      const srcW = mediaEl ? (mediaEl.videoWidth || mediaEl.width || 0) : 0;
+      const srcH = mediaEl ? (mediaEl.videoHeight || mediaEl.height || 0) : 0;
+      if (!mediaEl || !srcW || !srcH) {
+        fallbackToAiFromLive();
+        return;
+      }
 
       const maxW = 1280;
-      const scale = video.videoWidth > maxW ? (maxW / video.videoWidth) : 1;
+      const scale = srcW > maxW ? (maxW / srcW) : 1;
       const c = document.createElement('canvas');
-      c.width = Math.round(video.videoWidth * scale);
-      c.height = Math.round(video.videoHeight * scale);
-      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      c.width = Math.round(srcW * scale);
+      c.height = Math.round(srcH * scale);
+      c.getContext('2d').drawImage(mediaEl, 0, 0, c.width, c.height);
       const dataUrl = c.toDataURL('image/jpeg', 0.84);
 
       closeLiveScanner();
